@@ -1,0 +1,1 @@
+"""ChromaCore automated test suite."""

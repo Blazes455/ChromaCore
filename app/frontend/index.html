@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChromaCore — Universal RGB & Hardware Monitor</title>
+  <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" media="print" onload="this.media='all'">
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <div class="app-shell" id="app-shell">
+    <!-- Top Header -->
+    <header class="top-nav">
+      <div class="brand">
+        <div class="emblem-slot" id="emblem-slot">
+          <img src="/static/blood_angels_logo.png" id="emblem-blood-angels" class="emblem-img" alt="Blood Angels Sigil">
+          <svg id="emblem-prism" class="emblem-svg hidden" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <polygon points="20,4 36,33 4,33" stroke="currentColor" stroke-width="2.4" fill="rgba(255,255,255,0.04)"></polygon>
+            <polygon points="20,12 29,29 11,29" fill="currentColor" opacity="0.72"></polygon>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1 id="ui-app-title">ChromaCore</h1>
+          <p id="ui-app-subtitle">Universal RGB &amp; Hardware Monitor</p>
+        </div>
+      </div>
+
+      <div class="status-pills">
+        <div class="status-pill" id="badge-openrgb" title="OpenRGB SDK Connection">
+          <span class="dot"></span>
+          <span class="pill-text" id="badge-openrgb-text">OpenRGB</span>
+        </div>
+        <div class="status-pill" id="badge-steelseries" title="SteelSeries GameSense API">
+          <span class="dot"></span>
+          <span class="pill-text" id="badge-steelseries-text">SteelSeries</span>
+        </div>
+        <div class="status-pill" id="badge-telemetry" title="Hardware Telemetry Stream">
+          <span class="dot"></span>
+          <span class="pill-text" id="badge-telemetry-text">Telemetry</span>
+        </div>
+        <div class="status-pill mock-pill hidden" id="badge-mock" title="Running in Simulated Hardware Mode (--mock)">
+          <span class="dot"></span>
+          <span class="pill-text">MOCK MODE</span>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button class="btn btn-ghost" id="btn-open-settings" type="button" title="Settings &amp; Portable Overrides">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Settings &amp; Overrides</span>
+        </button>
+
+        <label class="power-switch" title="Master RGB Power">
+          <input type="checkbox" id="master-power-toggle" checked>
+          <span class="switch-track"></span>
+          <span class="switch-label" id="master-power-label">RGB ON</span>
+        </label>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard-grid" id="dashboard-grid">
+      <!-- Left Column: Telemetry -->
+      <aside class="telemetry-column" id="telemetry-column">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+              </svg>
+              <h2>HARDWARE TELEMETRY</h2>
+            </div>
+            <span class="live-chip" id="telemetry-source-chip">LIVE</span>
+          </div>
+
+          <!-- GPU Card -->
+          <div class="subcard">
+            <div class="subcard-head">
+              <div>
+                <span class="tag">GPU</span>
+                <h3 id="gpu-name">Detecting GPU...</h3>
+              </div>
+              <span class="mono-badge" id="gpu-fan-rpm">0 RPM</span>
+            </div>
+
+            <div class="gpu-metrics">
+              <div class="radial-gauge">
+                <svg viewBox="0 0 120 120">
+                  <circle class="gauge-bg" cx="60" cy="60" r="48"></circle>
+                  <circle class="gauge-fill" id="gpu-temp-circle" cx="60" cy="60" r="48" stroke-dasharray="301.6" stroke-dashoffset="150"></circle>
+                </svg>
+                <div class="gauge-center">
+                  <span class="gauge-val" id="gpu-temp-val">--</span>
+                  <span class="gauge-unit">°C</span>
+                  <span class="gauge-cap">CORE</span>
+                </div>
+              </div>
+
+              <div class="stat-grid">
+                <div class="stat-box">
+                  <span class="stat-label">HOTSPOT</span>
+                  <span class="stat-value" id="gpu-hotspot-val">N/A</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-label">MEM TEMP</span>
+                  <span class="stat-value" id="gpu-mem-val">N/A</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-label">POWER</span>
+                  <span class="stat-value" id="gpu-power-val">0 W</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-label">CORE CLOCK</span>
+                  <span class="stat-value" id="gpu-clock-val">0 MHz</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bar-group">
+              <div class="bar-label">
+                <span>VRAM USAGE</span>
+                <span class="mono" id="vram-text">0.0 / 0.0 GB</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="vram-fill" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CPU & RAM Card -->
+          <div class="subcard">
+            <div class="subcard-head">
+              <div>
+                <span class="tag">CPU</span>
+                <h3 id="cpu-name">Detecting CPU...</h3>
+              </div>
+              <span class="mono-badge" id="cpu-temp-badge">-- °C</span>
+            </div>
+
+            <div class="bar-group">
+              <div class="bar-label">
+                <span>CPU LOAD</span>
+                <span class="mono" id="cpu-load-text">0%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="cpu-load-fill" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="thread-grid" id="thread-grid"></div>
+
+            <div class="bar-group">
+              <div class="bar-label">
+                <span>SYSTEM MEMORY</span>
+                <span class="mono" id="ram-text">0.0 / 0.0 GB</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="ram-fill" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cooling & Board Card -->
+          <div class="subcard">
+            <div class="subcard-head">
+              <div>
+                <span class="tag">COOLING</span>
+                <h3 id="mobo-name">System Board</h3>
+              </div>
+              <span class="mono-badge" id="cooler-status-badge">Active</span>
+            </div>
+            <p class="muted-small" id="cooler-name">Monitoring cooling sensors...</p>
+            <div class="fan-list" id="fan-list"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Workspace: Lighting Studio, Devices, Presets -->
+      <section class="studio-column">
+        <!-- Master Lighting Card -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+              </svg>
+              <h2>LIGHTING STUDIO</h2>
+            </div>
+
+            <div class="studio-header-actions">
+              <span class="active-preset-chip" id="active-preset-chip">Custom Color</span>
+              <label class="inline-toggle" title="Synchronize all following devices to Master Lighting">
+                <input type="checkbox" id="sync-all-toggle" checked>
+                <span class="switch-track small"></span>
+                <span>Master Sync</span>
+              </label>
+              <button class="btn btn-sm btn-ghost" id="btn-rescan-devices" type="button">Rescan Hardware</button>
+            </div>
+          </div>
+
+          <!-- Modes Row -->
+          <div class="mode-pills" id="master-mode-pills">
+            <button class="mode-pill active" data-mode="static" type="button">Static</button>
+            <button class="mode-pill" data-mode="breathing" type="button">Breathing</button>
+            <button class="mode-pill" data-mode="rainbow" type="button">Rainbow</button>
+            <button class="mode-pill" data-mode="thermal" type="button">Thermal</button>
+            <button class="mode-pill" data-mode="split" type="button">Split / Dual</button>
+            <button class="mode-pill" data-mode="audio" type="button">Audio Reactive</button>
+          </div>
+
+          <!-- Color + Global Sliders Grid -->
+          <div class="lighting-controls-grid">
+            <div class="color-panel">
+              <div class="color-header">
+                <span class="section-label">PRIMARY COLOR</span>
+                <div class="color-hex-group">
+                  <input type="color" id="primary-color-wheel" class="native-color-input" value="#ff0000" aria-label="Primary color picker">
+                  <input type="text" id="primary-hex-input" class="hex-input mono" value="#FF0000" maxlength="7" aria-label="Primary hex color">
+                </div>
+              </div>
+
+              <div class="rgb-sliders">
+                <div class="slider-row">
+                  <span class="ch-badge r">R</span>
+                  <input type="range" id="slider-r" min="0" max="255" value="255">
+                  <span class="mono slider-num" id="val-r">255</span>
+                </div>
+                <div class="slider-row">
+                  <span class="ch-badge g">G</span>
+                  <input type="range" id="slider-g" min="0" max="255" value="0">
+                  <span class="mono slider-num" id="val-g">0</span>
+                </div>
+                <div class="slider-row">
+                  <span class="ch-badge b">B</span>
+                  <input type="range" id="slider-b" min="0" max="255" value="0">
+                  <span class="mono slider-num" id="val-b">0</span>
+                </div>
+              </div>
+
+              <div class="quick-swatches" id="quick-swatches">
+                <button class="swatch" data-hex="#FF0000" style="background:#FF0000" title="Crimson"></button>
+                <button class="swatch" data-hex="#FF4500" style="background:#FF4500" title="Solar Ember"></button>
+                <button class="swatch" data-hex="#FFD700" style="background:#FFD700" title="Baal Gold"></button>
+                <button class="swatch" data-hex="#00F0FF" style="background:#00F0FF" title="Auspex Cyan"></button>
+                <button class="swatch" data-hex="#3B82F6" style="background:#3B82F6" title="Cobalt"></button>
+                <button class="swatch" data-hex="#7B2CBF" style="background:#7B2CBF" title="Void Violet"></button>
+                <button class="swatch" data-hex="#10B981" style="background:#10B981" title="Emerald"></button>
+                <button class="swatch" data-hex="#FFFFFF" style="background:#FFFFFF" title="Pure White"></button>
+              </div>
+            </div>
+
+            <div class="dynamics-panel">
+              <div class="secondary-color-box" id="secondary-color-box">
+                <div class="color-header">
+                  <span class="section-label">SECONDARY COLOR <small>(Group B / Audio Peak)</small></span>
+                  <div class="color-hex-group">
+                    <input type="color" id="secondary-color-wheel" class="native-color-input" value="#7b2cbf" aria-label="Secondary color picker">
+                    <input type="text" id="secondary-hex-input" class="hex-input mono" value="#7B2CBF" maxlength="7" aria-label="Secondary hex color">
+                  </div>
+                </div>
+              </div>
+
+              <div class="slider-block">
+                <div class="bar-label">
+                  <span>MASTER BRIGHTNESS</span>
+                  <span class="mono" id="brightness-val">100%</span>
+                </div>
+                <input type="range" id="slider-brightness" min="0" max="100" value="100">
+              </div>
+
+              <div class="slider-block" id="speed-block">
+                <div class="bar-label">
+                  <span>EFFECT SPEED</span>
+                  <span class="mono" id="speed-val">50%</span>
+                </div>
+                <input type="range" id="slider-speed" min="1" max="100" value="50">
+              </div>
+            </div>
+          </div>
+
+          <!-- Contextual Subpanel: Thermal -->
+          <div class="context-panel hidden" id="panel-thermal">
+            <div class="context-head">
+              <div>
+                <h3>Thermal Curve Configuration</h3>
+                <p class="muted-small">Drives color dynamically from live hardware temperatures.</p>
+              </div>
+              <div class="thermal-readout">
+                <span class="muted-small">Active Sensor:</span>
+                <span class="mono-badge accent" id="thermal-live-temp">45.0 °C</span>
+              </div>
+            </div>
+
+            <div class="thermal-gradient-bar" aria-hidden="true"></div>
+
+            <div class="context-grid-4">
+              <label class="field">
+                <span>Sensor Source</span>
+                <select id="thermal-sensor-source">
+                  <option value="auto">Auto (GPU -> CPU)</option>
+                  <option value="gpu_core">GPU Core</option>
+                  <option value="gpu_hotspot">GPU Hotspot</option>
+                  <option value="cpu_package">CPU Package</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Cool (°C)</span>
+                <input type="number" id="thermal-low" min="10" max="85" step="1" value="40">
+              </label>
+              <label class="field">
+                <span>Warm (°C)</span>
+                <input type="number" id="thermal-mid" min="20" max="95" step="1" value="65">
+              </label>
+              <label class="field">
+                <span>Hot (°C)</span>
+                <input type="number" id="thermal-high" min="30" max="110" step="1" value="80">
+              </label>
+            </div>
+          </div>
+
+          <!-- Contextual Subpanel: Audio Reactive -->
+          <div class="context-panel hidden" id="panel-audio">
+            <div class="context-head">
+              <div>
+                <h3>Audio / Music Reactive</h3>
+                <p class="muted-small">Pulses lighting from desktop audio output via WASAPI loopback.</p>
+              </div>
+              <div class="audio-meter-wrap">
+                <span class="beat-led" id="audio-beat-led" title="Beat Detected"></span>
+                <div class="audio-meter-bars">
+                  <div class="audio-meter-row">
+                    <span>BASS</span>
+                    <div class="meter-track"><div class="meter-fill bass" id="audio-bass-bar"></div></div>
+                  </div>
+                  <div class="audio-meter-row">
+                    <span>LEVEL</span>
+                    <div class="meter-track"><div class="meter-fill level" id="audio-level-bar"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="context-grid-audio-top">
+              <label class="field grow">
+                <span>Audio Output Loopback Device</span>
+                <div class="inline-field">
+                  <select id="audio-device-select"></select>
+                  <button class="btn btn-sm btn-ghost" id="btn-refresh-audio" type="button">Refresh</button>
+                </div>
+              </label>
+              <label class="field">
+                <span>Color Palette</span>
+                <select id="audio-palette-mode">
+                  <option value="single">Active Primary Color</option>
+                  <option value="dual">Dual Color (Primary -> Secondary Peak)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="context-grid-4">
+              <label class="field">
+                <span>Sensitivity (<span class="mono" id="audio-sens-val">1.2x</span>)</span>
+                <input type="range" id="audio-sensitivity" min="0.2" max="4.0" step="0.1" value="1.2">
+              </label>
+              <label class="field">
+                <span>Smoothing (<span class="mono" id="audio-smooth-val">0.35</span>)</span>
+                <input type="range" id="audio-smoothing" min="0.0" max="0.9" step="0.05" value="0.35">
+              </label>
+              <label class="field">
+                <span>Silence Floor (<span class="mono" id="audio-silence-val">0.04</span>)</span>
+                <input type="range" id="audio-silence" min="0.0" max="0.3" step="0.01" value="0.04">
+              </label>
+              <label class="field">
+                <span>Idle Brightness (<span class="mono" id="audio-idle-val">25%</span>)</span>
+                <input type="range" id="audio-idle-brightness" min="0" max="100" step="5" value="25">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connected Devices & Per-Device Overrides -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+              </svg>
+              <h2>CONNECTED DEVICES &amp; PER-DEVICE OVERRIDES</h2>
+            </div>
+            <span class="muted-small" id="device-count-label">0 devices</span>
+          </div>
+
+          <div class="devices-grid" id="devices-grid"></div>
+        </div>
+
+        <!-- Presets Studio -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+              <h2>LIGHTING PRESETS</h2>
+            </div>
+
+            <div class="presets-toolbar">
+              <input type="search" id="preset-search" class="search-input" placeholder="Filter presets...">
+              <button class="btn btn-sm btn-accent" id="btn-new-preset" type="button">+ Save Current as Preset</button>
+            </div>
+          </div>
+
+          <div class="preset-tabs" id="preset-tabs">
+            <button class="tab-btn active" data-category="anime" type="button">Anime <span class="count" id="count-anime">10</span></button>
+            <button class="tab-btn" data-category="warhammer_40k" type="button">Warhammer 40K <span class="count" id="count-40k">14</span></button>
+            <button class="tab-btn" data-category="custom" type="button">Custom <span class="count" id="count-custom">0</span></button>
+          </div>
+
+          <div class="presets-grid" id="presets-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Custom Preset Modal -->
+  <div class="modal-backdrop hidden" id="preset-modal" role="dialog" aria-modal="true" aria-labelledby="preset-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="preset-modal-title">Save Custom Preset</h3>
+        <button class="icon-close" id="btn-close-preset-modal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="preset-form" class="modal-body">
+        <input type="hidden" id="preset-edit-id">
+        <label class="field">
+          <span>Preset Name</span>
+          <input type="text" id="preset-name-input" required placeholder="e.g. Night Ops Crimson">
+        </label>
+        <label class="field">
+          <span>Subtitle / Theme</span>
+          <input type="text" id="preset-subtitle-input" placeholder="e.g. Custom Profile">
+        </label>
+        <label class="field">
+          <span>Description</span>
+          <textarea id="preset-desc-input" rows="2" placeholder="Optional notes..."></textarea>
+        </label>
+        <div class="checkbox-stack" id="preset-snapshot-options">
+          <label class="check-line">
+            <input type="checkbox" id="preset-include-overrides" checked>
+            <span>Capture current per-device overrides (modes, colors, caps, exclusions)</span>
+          </label>
+          <label class="check-line">
+            <input type="checkbox" id="preset-include-audio-thermal" checked>
+            <span>Capture current Thermal &amp; Audio Reactive tuning</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" id="btn-cancel-preset-modal" type="button">Cancel</button>
+          <button class="btn btn-accent" type="submit">Save Preset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Portable Settings & Overrides Modal -->
+  <div class="modal-backdrop hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <h3 id="settings-modal-title">Settings &amp; Portable Overrides</h3>
+          <p class="muted-small">Customize paths, endpoints, hardware labels, branding, or export a shareable bundle for another PC.</p>
+        </div>
+        <button class="icon-close" id="btn-close-settings-modal" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-tabs" id="settings-tabs">
+        <button class="tab-btn active" data-stab="backends" type="button">Hardware Backends</button>
+        <button class="tab-btn" data-stab="telemetry" type="button">Telemetry &amp; Audio</button>
+        <button class="tab-btn" data-stab="branding" type="button">App &amp; Branding</button>
+        <button class="tab-btn" data-stab="share" type="button">Share / Import / Export</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Tab 1: Hardware Backends -->
+        <div class="settings-tab-pane" data-spane="backends">
+          <div class="settings-section">
+            <h4>OpenRGB SDK</h4>
+            <div class="settings-grid-2">
+              <label class="check-line">
+                <input type="checkbox" id="cfg-openrgb-enabled">
+                <span>Enable OpenRGB Backend</span>
+              </label>
+              <label class="check-line">
+                <input type="checkbox" id="cfg-openrgb-autolaunch">
+                <span>Auto-launch OpenRGB if server is offline</span>
+              </label>
+              <label class="field">
+                <span>SDK Host</span>
+                <input type="text" id="cfg-openrgb-host" placeholder="127.0.0.1">
+              </label>
+              <label class="field">
+                <span>SDK Port</span>
+                <input type="number" id="cfg-openrgb-port" min="1" max="65535" value="6742">
+              </label>
+              <label class="field">
+                <span>Default OpenRGB Mode</span>
+                <input type="text" id="cfg-openrgb-mode" placeholder="auto">
+              </label>
+              <label class="field">
+                <span>Reconnect Interval (sec)</span>
+                <input type="number" id="cfg-openrgb-reconnect" min="0.5" step="0.5" value="5">
+              </label>
+            </div>
+            <label class="field">
+              <span>Custom OpenRGB Executable Path (leave blank to auto-discover)</span>
+              <input type="text" id="cfg-openrgb-exe" placeholder="C:\Program Files\OpenRGB\OpenRGB.exe">
+            </label>
+          </div>
+
+          <div class="settings-section">
+            <h4>SteelSeries GameSense</h4>
+            <div class="settings-grid-2">
+              <label class="check-line">
+                <input type="checkbox" id="cfg-ss-enabled">
+                <span>Enable SteelSeries Backend</span>
+              </label>
+              <label class="field">
+                <span>Heartbeat Interval (sec)</span>
+                <input type="number" id="cfg-ss-heartbeat" min="1" step="1" value="10">
+              </label>
+              <label class="check-line">
+                <input type="checkbox" id="cfg-ss-kb">
+                <span>Control SteelSeries Keyboard</span>
+              </label>
+              <label class="check-line">
+                <input type="checkbox" id="cfg-ss-mouse">
+                <span>Control SteelSeries Mouse</span>
+              </label>
+              <label class="field">
+                <span>Direct GameSense Address Override (optional)</span>
+                <input type="text" id="cfg-ss-address" placeholder="127.0.0.1:54321">
+              </label>
+              <label class="field">
+                <span>Custom coreProps.json Path (optional)</span>
+                <input type="text" id="cfg-ss-props" placeholder="C:\ProgramData\SteelSeries\GG\coreProps.json">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Telemetry & Audio -->
+        <div class="settings-tab-pane hidden" data-spane="telemetry">
+          <div class="settings-section">
+            <h4>Hardware Telemetry</h4>
+            <div class="settings-grid-2">
+              <label class="check-line">
+                <input type="checkbox" id="cfg-tel-enabled">
+                <span>Enable Hardware Telemetry Monitoring</span>
+              </label>
+              <label class="field">
+                <span>Poll Interval (ms)</span>
+                <input type="number" id="cfg-tel-poll" min="100" max="10000" step="100" value="500">
+              </label>
+            </div>
+            <label class="field">
+              <span>Custom LibreHardwareMonitorLib.dll Path (blank = auto-discover)</span>
+              <input type="text" id="cfg-tel-dll" placeholder="tools\LibreHardwareMonitor\LibreHardwareMonitorLib.dll">
+            </label>
+          </div>
+
+          <div class="settings-section">
+            <h4>Custom Hardware Label Overrides <small class="muted-small">(leave blank for auto-detection)</small></h4>
+            <div class="settings-grid-2">
+              <label class="field">
+                <span>CPU Display Name</span>
+                <input type="text" id="cfg-label-cpu" placeholder="Auto-detected CPU">
+              </label>
+              <label class="field">
+                <span>GPU Display Name</span>
+                <input type="text" id="cfg-label-gpu" placeholder="Auto-detected GPU">
+              </label>
+              <label class="field">
+                <span>Motherboard Display Name</span>
+                <input type="text" id="cfg-label-mobo" placeholder="Auto-detected Motherboard">
+              </label>
+              <label class="field">
+                <span>Cooler Display Name</span>
+                <input type="text" id="cfg-label-cooler" placeholder="Auto-detected Cooler">
+              </label>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <h4>Audio Reactive Defaults</h4>
+            <div class="settings-grid-2">
+              <label class="check-line">
+                <input type="checkbox" id="cfg-audio-enabled">
+                <span>Enable Audio Reactive Engine</span>
+              </label>
+              <label class="field">
+                <span>Default Audio Loopback Device</span>
+                <select id="cfg-audio-device"></select>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: App & Branding -->
+        <div class="settings-tab-pane hidden" data-spane="branding">
+          <div class="settings-section">
+            <h4>Server &amp; Launcher <small class="muted-small">(host/port/launcher apply on restart)</small></h4>
+            <div class="settings-grid-2">
+              <label class="field">
+                <span>Server Bind Host</span>
+                <input type="text" id="cfg-srv-host" placeholder="127.0.0.1">
+              </label>
+              <label class="field">
+                <span>Server Port</span>
+                <input type="number" id="cfg-srv-port" min="1" max="65535" value="7860">
+              </label>
+              <label class="field">
+                <span>Browser Launch Mode</span>
+                <select id="cfg-launcher-browser">
+                  <option value="auto">Auto (Edge -> Chrome -> Brave -> Default)</option>
+                  <option value="edge">Microsoft Edge (--app)</option>
+                  <option value="chrome">Google Chrome (--app)</option>
+                  <option value="brave">Brave (--app)</option>
+                  <option value="default">System Default Browser</option>
+                  <option value="none">Headless (Do Not Open Browser)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Custom Browser Executable Path (optional)</span>
+                <input type="text" id="cfg-launcher-bpath" placeholder="Leave blank to auto-detect">
+              </label>
+              <label class="check-line">
+                <input type="checkbox" id="cfg-launcher-tray">
+                <span>Enable System Tray Icon</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <h4>UI &amp; Branding Overrides</h4>
+            <div class="settings-grid-2">
+              <label class="field">
+                <span>Application Title</span>
+                <input type="text" id="cfg-ui-title" placeholder="ChromaCore">
+              </label>
+              <label class="field">
+                <span>Application Subtitle</span>
+                <input type="text" id="cfg-ui-subtitle" placeholder="Universal RGB & Hardware Monitor">
+              </label>
+              <label class="field">
+                <span>Header Emblem</span>
+                <select id="cfg-ui-emblem">
+                  <option value="blood_angels">Blood Angels Sigil</option>
+                  <option value="prism">ChromaCore Geometric Prism</option>
+                  <option value="none">None (Clean Minimal)</option>
+                </select>
+              </label>
+            </div>
+            <div class="checkbox-stack">
+              <label class="check-line">
+                <input type="checkbox" id="cfg-ui-accent">
+                <span>Dynamic UI Accent Glow (mirror active RGB lighting color)</span>
+              </label>
+              <label class="check-line">
+                <input type="checkbox" id="cfg-ui-telemetry">
+                <span>Show Hardware Telemetry Sidebar</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Share / Import / Export -->
+        <div class="settings-tab-pane hidden" data-spane="share">
+          <div class="settings-section">
+            <h4>Share Portable Config &amp; Presets With a Friend</h4>
+            <p class="muted-small">Sanitizing strips local machine paths, custom hardware labels, and machine-specific device IDs so your friend gets auto-discovery out of the box.</p>
+            <div class="checkbox-stack">
+              <label class="check-line">
+                <input type="checkbox" id="export-sanitize" checked>
+                <span>Sanitize machine-specific paths for sharing with a friend</span>
+              </label>
+              <label class="check-line">
+                <input type="checkbox" id="export-bundle" checked>
+                <span>Include lighting state &amp; custom presets (Full Bundle)</span>
+              </label>
+            </div>
+
+            <div class="action-row">
+              <button class="btn btn-sm btn-accent" id="btn-generate-export" type="button">Preview Export JSON</button>
+              <button class="btn btn-sm btn-ghost" id="btn-download-export" type="button">Download .json</button>
+              <button class="btn btn-sm btn-ghost" id="btn-copy-export" type="button">Copy JSON</button>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <label class="field">
+              <span>Bundle / Config JSON (Export Preview or Paste to Import)</span>
+              <textarea id="bundle-json-box" class="mono code-area" rows="8" placeholder="Click 'Preview Export JSON' above, or paste a friend's ChromaCore JSON bundle here to import..."></textarea>
+            </label>
+            <div class="action-row space-between">
+              <div class="action-row">
+                <label class="btn btn-sm btn-ghost file-btn">
+                  Upload .json File
+                  <input type="file" id="import-file-input" accept=".json,application/json" hidden>
+                </label>
+                <button class="btn btn-sm btn-accent" id="btn-apply-import" type="button">Import JSON</button>
+              </div>
+              <button class="btn btn-sm btn-danger" id="btn-reset-defaults" type="button">Reset Config to Defaults</button>
+            </div>
+            <p class="status-feedback" id="share-feedback"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" id="settings-save-footer">
+        <span class="status-feedback" id="settings-feedback"></span>
+        <div class="action-row">
+          <button class="btn btn-ghost" id="btn-cancel-settings-modal" type="button">Close</button>
+          <button class="btn btn-accent" id="btn-save-settings" type="button">Save &amp; Apply Overrides</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
